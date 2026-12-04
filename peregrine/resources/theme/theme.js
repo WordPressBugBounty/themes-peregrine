@@ -60,7 +60,7 @@
 /******/ 	__webpack_require__.p = "/";
 /******/
 /******/ 	// Load entry module and return exports
-/******/ 	return __webpack_require__(__webpack_require__.s = 128);
+/******/ 	return __webpack_require__(__webpack_require__.s = 129);
 /******/ })
 /************************************************************************/
 /******/ ([
@@ -632,7 +632,7 @@ exports.default = function (instance, Constructor) {
 
 exports.__esModule = true;
 
-var _defineProperty = __webpack_require__(133);
+var _defineProperty = __webpack_require__(134);
 
 var _defineProperty2 = _interopRequireDefault(_defineProperty);
 
@@ -835,7 +835,7 @@ exports.f = __webpack_require__(8) ? gOPD : function getOwnPropertyDescriptor(O,
 /* 54 */
 /***/ (function(module, exports, __webpack_require__) {
 
-module.exports = { "default": __webpack_require__(138), __esModule: true };
+module.exports = { "default": __webpack_require__(139), __esModule: true };
 
 /***/ }),
 /* 55 */,
@@ -927,11 +927,11 @@ exports.default = function (self, call) {
 
 exports.__esModule = true;
 
-var _setPrototypeOf = __webpack_require__(140);
+var _setPrototypeOf = __webpack_require__(141);
 
 var _setPrototypeOf2 = _interopRequireDefault(_setPrototypeOf);
 
-var _create = __webpack_require__(144);
+var _create = __webpack_require__(145);
 
 var _create2 = _interopRequireDefault(_create);
 
@@ -993,7 +993,7 @@ var _colibri = __webpack_require__(107);
 
 var _colibri2 = _interopRequireDefault(_colibri);
 
-var _colibriKubeComponent = __webpack_require__(132);
+var _colibriKubeComponent = __webpack_require__(133);
 
 var _colibriKubeComponent2 = _interopRequireDefault(_colibriKubeComponent);
 
@@ -2154,7 +2154,16 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
     // Selectors read from data-* attributes come from stored markup. $(string) builds a string
     // starting with '<' as HTML (running its inline handlers); .find() only evaluates it as a
     // selector, and an invalid one yields an empty set instead of throwing.
+    // The one shared helper for every front-end script ( fixto delegates here too ): a string is only ever looked
+    // up as a selector; a node, a jQuery set or an array of nodes is wrapped as is; anything else is an empty set.
     _Colibri.findBySelector = function (selector) {
+      if (typeof selector !== 'string') {
+        var isNodes = selector && (selector.jquery || selector.nodeType || selector === window || Array.isArray(selector) && selector.every(function (node) {
+          return node && node.nodeType;
+        }));
+        // eslint-disable-next-line no-unsafe-jquery-html
+        return isNodes ? $(selector) : $();
+      }
       try {
         return $(document).find(selector);
       } catch (e) {
@@ -2576,6 +2585,8 @@ var _createClass2 = __webpack_require__(44);
 
 var _createClass3 = _interopRequireDefault(_createClass2);
 
+var _safeUrl = __webpack_require__(109);
+
 function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
 
 var BaseHandler = function () {
@@ -2592,6 +2603,25 @@ var BaseHandler = function () {
   (0, _createClass3.default)(BaseHandler, [{
     key: 'ready',
     value: function ready() {}
+
+    // The poster comes from the element's own data attributes, and it is written
+    // into a CSS url() value. Only an http(s) URL is used, and its quotes and
+    // backslashes are escaped so it can't close the url() and add declarations
+    // of its own.
+
+  }, {
+    key: 'setPoster',
+    value: function setPoster() {
+      var poster = (0, _safeUrl.safeMediaUrl)(this.settings.poster);
+
+      if (!poster) {
+        return;
+      }
+
+      this.element.style.backgroundImage = 'url("' + poster.replace(/["\\]/g, function (char) {
+        return '\\' + char;
+      }) + '")';
+    }
   }, {
     key: 'play',
     value: function play() {}
@@ -2671,6 +2701,47 @@ exports.default = BaseHandler;
 
 
 Object.defineProperty(exports, "__esModule", {
+	value: true
+});
+// `videoUrl` and `poster` are merged in from the element's own data attributes
+// ( data-video, data-poster ), so they carry whatever was
+// stored in the markup, and kses never checks the scheme of a data-* value.
+// A media source is only ever fetched over http(s), so only those two schemes
+// are kept: a stored `javascript:` URL can't run in the page, and a `data:`
+// one can't bring its own document into an iframe. URL() also normalises case
+// and stray whitespace / control characters before the protocol is read, and
+// resolves a relative URL against the page.
+var allowedProtocols = ['http:', 'https:'];
+
+var safeMediaUrl = function safeMediaUrl(url) {
+	// No URL at all stays no URL: URL() would resolve `undefined` / `null` to
+	// a real `<page>/undefined` address, which is http and truthy, and the
+	// callers treat an empty result as "nothing to set".
+	if (!url || typeof url !== 'string') {
+		return '';
+	}
+
+	try {
+		var resolved = new URL(String(url), window.location.href);
+		if (allowedProtocols.indexOf(resolved.protocol) === -1) {
+			return '';
+		}
+		return resolved.href;
+	} catch (error) {
+		return '';
+	}
+};
+
+exports.safeMediaUrl = safeMediaUrl;
+
+/***/ }),
+/* 110 */
+/***/ (function(module, exports, __webpack_require__) {
+
+"use strict";
+
+
+Object.defineProperty(exports, "__esModule", {
   value: true
 });
 var linksDefineSamePage = function linksDefineSamePage(link1, link2) {
@@ -2707,7 +2778,7 @@ var linksDefineSamePage = function linksDefineSamePage(link1, link2) {
 exports.default = linksDefineSamePage;
 
 /***/ }),
-/* 110 */
+/* 111 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -3005,7 +3076,6 @@ exports.default = linksDefineSamePage;
 })(jQuery, Colibri);
 
 /***/ }),
-/* 111 */,
 /* 112 */,
 /* 113 */,
 /* 114 */,
@@ -3022,19 +3092,20 @@ exports.default = linksDefineSamePage;
 /* 125 */,
 /* 126 */,
 /* 127 */,
-/* 128 */
+/* 128 */,
+/* 129 */
 /***/ (function(module, exports, __webpack_require__) {
 
-__webpack_require__(129);
-__webpack_require__(168);
+__webpack_require__(130);
 __webpack_require__(169);
 __webpack_require__(170);
 __webpack_require__(171);
-module.exports = __webpack_require__(172);
+__webpack_require__(172);
+module.exports = __webpack_require__(173);
 
 
 /***/ }),
-/* 129 */
+/* 130 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -3042,17 +3113,17 @@ module.exports = __webpack_require__(172);
 
 __webpack_require__(63);
 
-__webpack_require__(130);
-
 __webpack_require__(131);
+
+__webpack_require__(132);
 
 var _base = __webpack_require__(64);
 
-var _customizableSlideshow = __webpack_require__(136);
+var _customizableSlideshow = __webpack_require__(137);
 
 var _customizableSlideshow2 = _interopRequireDefault(_customizableSlideshow);
 
-var _customizableVideoBackground = __webpack_require__(147);
+var _customizableVideoBackground = __webpack_require__(148);
 
 var _customizableVideoBackground2 = _interopRequireDefault(_customizableVideoBackground);
 
@@ -3077,23 +3148,23 @@ _base.ColibriFrontend.domReady = _domready2.default;
 
 window.Colibri = _base.ColibriFrontend;
 
-__webpack_require__(157);
 __webpack_require__(158);
 __webpack_require__(159);
-__webpack_require__(110);
+__webpack_require__(160);
+__webpack_require__(111);
 
 //
 // // sticky
 //
-__webpack_require__(160);
 __webpack_require__(161);
 __webpack_require__(162);
 __webpack_require__(163);
 __webpack_require__(164);
-__webpack_require__(110);
+__webpack_require__(165);
+__webpack_require__(111);
 
 /***/ }),
-/* 130 */
+/* 131 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -3182,7 +3253,7 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 })(window.jQuery);
 
 /***/ }),
-/* 131 */
+/* 132 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -3347,7 +3418,7 @@ window.removeResizeListener = function (element, fn) {
 };
 
 /***/ }),
-/* 132 */
+/* 133 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -3433,16 +3504,16 @@ var ColibriFrontComponent = function () {
 exports.default = ColibriFrontComponent;
 
 /***/ }),
-/* 133 */
-/***/ (function(module, exports, __webpack_require__) {
-
-module.exports = { "default": __webpack_require__(134), __esModule: true };
-
-/***/ }),
 /* 134 */
 /***/ (function(module, exports, __webpack_require__) {
 
-__webpack_require__(135);
+module.exports = { "default": __webpack_require__(135), __esModule: true };
+
+/***/ }),
+/* 135 */
+/***/ (function(module, exports, __webpack_require__) {
+
+__webpack_require__(136);
 var $Object = __webpack_require__(3).Object;
 module.exports = function defineProperty(it, key, desc) {
   return $Object.defineProperty(it, key, desc);
@@ -3450,7 +3521,7 @@ module.exports = function defineProperty(it, key, desc) {
 
 
 /***/ }),
-/* 135 */
+/* 136 */
 /***/ (function(module, exports, __webpack_require__) {
 
 var $export = __webpack_require__(16);
@@ -3459,7 +3530,7 @@ $export($export.S + $export.F * !__webpack_require__(8), 'Object', { definePrope
 
 
 /***/ }),
-/* 136 */
+/* 137 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -3473,7 +3544,7 @@ var _createClass = function () { function defineProperties(target, props) { for 
 
 var _get = function get(object, property, receiver) { if (object === null) object = Function.prototype; var desc = Object.getOwnPropertyDescriptor(object, property); if (desc === undefined) { var parent = Object.getPrototypeOf(object); if (parent === null) { return undefined; } else { return get(parent, property, receiver); } } else if ("value" in desc) { return desc.value; } else { var getter = desc.get; if (getter === undefined) { return undefined; } return getter.call(receiver); } };
 
-var _slideshow = __webpack_require__(137);
+var _slideshow = __webpack_require__(138);
 
 var _slideshow2 = _interopRequireDefault(_slideshow);
 
@@ -3543,7 +3614,7 @@ var CustomizableSlideshow = function (_Slideshow) {
 exports.default = CustomizableSlideshow;
 
 /***/ }),
-/* 137 */
+/* 138 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -3679,15 +3750,15 @@ var Slideshow = function (_ColibriFrontComponen) {
 exports.default = Slideshow;
 
 /***/ }),
-/* 138 */
+/* 139 */
 /***/ (function(module, exports, __webpack_require__) {
 
-__webpack_require__(139);
+__webpack_require__(140);
 module.exports = __webpack_require__(3).Object.getPrototypeOf;
 
 
 /***/ }),
-/* 139 */
+/* 140 */
 /***/ (function(module, exports, __webpack_require__) {
 
 // 19.1.2.9 Object.getPrototypeOf(O)
@@ -3702,30 +3773,30 @@ __webpack_require__(90)('getPrototypeOf', function () {
 
 
 /***/ }),
-/* 140 */
-/***/ (function(module, exports, __webpack_require__) {
-
-module.exports = { "default": __webpack_require__(141), __esModule: true };
-
-/***/ }),
 /* 141 */
 /***/ (function(module, exports, __webpack_require__) {
 
-__webpack_require__(142);
-module.exports = __webpack_require__(3).Object.setPrototypeOf;
-
+module.exports = { "default": __webpack_require__(142), __esModule: true };
 
 /***/ }),
 /* 142 */
 /***/ (function(module, exports, __webpack_require__) {
 
-// 19.1.3.19 Object.setPrototypeOf(O, proto)
-var $export = __webpack_require__(16);
-$export($export.S, 'Object', { setPrototypeOf: __webpack_require__(143).set });
+__webpack_require__(143);
+module.exports = __webpack_require__(3).Object.setPrototypeOf;
 
 
 /***/ }),
 /* 143 */
+/***/ (function(module, exports, __webpack_require__) {
+
+// 19.1.3.19 Object.setPrototypeOf(O, proto)
+var $export = __webpack_require__(16);
+$export($export.S, 'Object', { setPrototypeOf: __webpack_require__(144).set });
+
+
+/***/ }),
+/* 144 */
 /***/ (function(module, exports, __webpack_require__) {
 
 // Works with __proto__ only. Old v8 can't work with null proto objects.
@@ -3756,16 +3827,16 @@ module.exports = {
 
 
 /***/ }),
-/* 144 */
-/***/ (function(module, exports, __webpack_require__) {
-
-module.exports = { "default": __webpack_require__(145), __esModule: true };
-
-/***/ }),
 /* 145 */
 /***/ (function(module, exports, __webpack_require__) {
 
-__webpack_require__(146);
+module.exports = { "default": __webpack_require__(146), __esModule: true };
+
+/***/ }),
+/* 146 */
+/***/ (function(module, exports, __webpack_require__) {
+
+__webpack_require__(147);
 var $Object = __webpack_require__(3).Object;
 module.exports = function create(P, D) {
   return $Object.create(P, D);
@@ -3773,7 +3844,7 @@ module.exports = function create(P, D) {
 
 
 /***/ }),
-/* 146 */
+/* 147 */
 /***/ (function(module, exports, __webpack_require__) {
 
 var $export = __webpack_require__(16);
@@ -3782,7 +3853,7 @@ $export($export.S, 'Object', { create: __webpack_require__(40) });
 
 
 /***/ }),
-/* 147 */
+/* 148 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -3796,7 +3867,7 @@ var _createClass = function () { function defineProperties(target, props) { for 
 
 var _get = function get(object, property, receiver) { if (object === null) object = Function.prototype; var desc = Object.getOwnPropertyDescriptor(object, property); if (desc === undefined) { var parent = Object.getPrototypeOf(object); if (parent === null) { return undefined; } else { return get(parent, property, receiver); } } else if ("value" in desc) { return desc.value; } else { var getter = desc.get; if (getter === undefined) { return undefined; } return getter.call(receiver); } };
 
-var _videoBg = __webpack_require__(148);
+var _videoBg = __webpack_require__(149);
 
 var _videoBg2 = _interopRequireDefault(_videoBg);
 
@@ -3906,7 +3977,7 @@ var CustomizableVideoBackground = function (_VideoBackground) {
 exports.default = CustomizableVideoBackground;
 
 /***/ }),
-/* 148 */
+/* 149 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -3938,11 +4009,11 @@ var _inherits3 = _interopRequireDefault(_inherits2);
 
 var _index = __webpack_require__(64);
 
-var _handlers = __webpack_require__(149);
+var _handlers = __webpack_require__(150);
 
 var _handlers2 = _interopRequireDefault(_handlers);
 
-var _isMobile = __webpack_require__(156);
+var _isMobile = __webpack_require__(157);
 
 function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
 
@@ -4072,7 +4143,7 @@ var VideoBackground = function (_ColibriFrontComponen) {
 exports.default = VideoBackground;
 
 /***/ }),
-/* 149 */
+/* 150 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -4082,11 +4153,11 @@ Object.defineProperty(exports, "__esModule", {
   value: true
 });
 
-var _nativeHandler = __webpack_require__(150);
+var _nativeHandler = __webpack_require__(151);
 
 var _nativeHandler2 = _interopRequireDefault(_nativeHandler);
 
-var _youtubeHandler = __webpack_require__(151);
+var _youtubeHandler = __webpack_require__(152);
 
 var _youtubeHandler2 = _interopRequireDefault(_youtubeHandler);
 
@@ -4100,7 +4171,7 @@ var Handlers = {
 exports.default = Handlers;
 
 /***/ }),
-/* 150 */
+/* 151 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -4134,6 +4205,8 @@ var _baseHandler = __webpack_require__(108);
 
 var _baseHandler2 = _interopRequireDefault(_baseHandler);
 
+var _safeUrl = __webpack_require__(109);
+
 function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
 
 var NativeHandler = function (_BaseHandler) {
@@ -4154,11 +4227,11 @@ var NativeHandler = function (_BaseHandler) {
     value: function ready() {
       var _this2 = this;
 
-      if (this.settings.poster) {
-        this.element.style.backgroundImage = 'url("' + this.settings.poster + '")';
-      }
+      this.setPoster();
 
-      if (!this.settings.videoUrl) {
+      var videoUrl = (0, _safeUrl.safeMediaUrl)(this.settings.videoUrl);
+
+      if (!videoUrl) {
         return;
       }
 
@@ -4192,7 +4265,7 @@ var NativeHandler = function (_BaseHandler) {
 
       this.video = video;
       this.setVideo(video);
-      video.src = this.settings.videoUrl;
+      video.src = videoUrl;
     }
   }, {
     key: 'pause',
@@ -4223,7 +4296,7 @@ var NativeHandler = function (_BaseHandler) {
 exports.default = NativeHandler;
 
 /***/ }),
-/* 151 */
+/* 152 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -4249,7 +4322,7 @@ var _possibleConstructorReturn2 = __webpack_require__(59);
 
 var _possibleConstructorReturn3 = _interopRequireDefault(_possibleConstructorReturn2);
 
-var _get2 = __webpack_require__(152);
+var _get2 = __webpack_require__(153);
 
 var _get3 = _interopRequireDefault(_get2);
 
@@ -4283,9 +4356,7 @@ var YouTubeHandler = function (_BaseHandler) {
     value: function ready() {
       var _this2 = this;
 
-      if (this.settings.poster) {
-        this.element.style.backgroundImage = 'url("' + this.settings.poster + '")';
-      }
+      this.setPoster();
 
       if ('YT' in window) {
         window.YT.ready(function () {
@@ -4477,7 +4548,7 @@ var YouTubeHandler = function (_BaseHandler) {
 exports.default = YouTubeHandler;
 
 /***/ }),
-/* 152 */
+/* 153 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -4489,7 +4560,7 @@ var _getPrototypeOf = __webpack_require__(54);
 
 var _getPrototypeOf2 = _interopRequireDefault(_getPrototypeOf);
 
-var _getOwnPropertyDescriptor = __webpack_require__(153);
+var _getOwnPropertyDescriptor = __webpack_require__(154);
 
 var _getOwnPropertyDescriptor2 = _interopRequireDefault(_getOwnPropertyDescriptor);
 
@@ -4521,16 +4592,16 @@ exports.default = function get(object, property, receiver) {
 };
 
 /***/ }),
-/* 153 */
-/***/ (function(module, exports, __webpack_require__) {
-
-module.exports = { "default": __webpack_require__(154), __esModule: true };
-
-/***/ }),
 /* 154 */
 /***/ (function(module, exports, __webpack_require__) {
 
-__webpack_require__(155);
+module.exports = { "default": __webpack_require__(155), __esModule: true };
+
+/***/ }),
+/* 155 */
+/***/ (function(module, exports, __webpack_require__) {
+
+__webpack_require__(156);
 var $Object = __webpack_require__(3).Object;
 module.exports = function getOwnPropertyDescriptor(it, key) {
   return $Object.getOwnPropertyDescriptor(it, key);
@@ -4538,7 +4609,7 @@ module.exports = function getOwnPropertyDescriptor(it, key) {
 
 
 /***/ }),
-/* 155 */
+/* 156 */
 /***/ (function(module, exports, __webpack_require__) {
 
 // 19.1.2.6 Object.getOwnPropertyDescriptor(O, P)
@@ -4553,7 +4624,7 @@ __webpack_require__(90)('getOwnPropertyDescriptor', function () {
 
 
 /***/ }),
-/* 156 */
+/* 157 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -4585,13 +4656,13 @@ function isMobile(opts) {
 }
 
 /***/ }),
-/* 157 */
+/* 158 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
 
 
-var _linksDefineSamePage = __webpack_require__(109);
+var _linksDefineSamePage = __webpack_require__(110);
 
 var _linksDefineSamePage2 = _interopRequireDefault(_linksDefineSamePage);
 
@@ -4890,7 +4961,7 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 })(jQuery);
 
 /***/ }),
-/* 158 */
+/* 159 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -5223,13 +5294,13 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 })(jQuery, Colibri);
 
 /***/ }),
-/* 159 */
+/* 160 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
 
 
-var _linksDefineSamePage = __webpack_require__(109);
+var _linksDefineSamePage = __webpack_require__(110);
 
 var _linksDefineSamePage2 = _interopRequireDefault(_linksDefineSamePage);
 
@@ -5473,6 +5544,8 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 
         if ($(this).children(linkSelectorInLink).parent('.arrow-wrapper').length === 0) {
           $(this).children(linkSelectorInLink).remove();
+          // arrowRightSvg / arrowDownSvg are this file's own constant markup
+          /* eslint-disable no-unsafe-jquery-html */
           $(this).append(arrowRightSvg);
           $(this).append(arrowDownSvg);
         } else {
@@ -5480,6 +5553,7 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
             $(this).append(arrowRightSvg);
             $(this).append(arrowDownSvg);
           }
+          /* eslint-enable no-unsafe-jquery-html */
         }
 
         setTimeout(function () {
@@ -5535,7 +5609,7 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 })(jQuery, Colibri);
 
 /***/ }),
-/* 160 */
+/* 161 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -5826,7 +5900,7 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 })(jQuery, Colibri);
 
 /***/ }),
-/* 161 */
+/* 162 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -5865,6 +5939,14 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
   }();
 
   // End Computed Style. Modify whatever you want to.
+
+  // The sticky options ( mind, startAfterNode.selector ) come from the element's data-data, which is
+  // stored markup. $(string) builds a string starting with '<' as HTML ( running its inline handlers ),
+  // so they are resolved with the shared Colibri.findBySelector ( static-free/colibri.js ), which only
+  // ever evaluates a string as a selector. Looked up at call time: Colibri loads before any sticky starts.
+  function findBySelector(selector) {
+    return window.Colibri.findBySelector(selector);
+  }
 
   var mimicNode = function () {
     /*
@@ -6272,10 +6354,10 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
     _setOptions: function _setOptions(options) {
       $.extend(true, this.options, options);
       if (this.options.mind) {
-        this._$mind = $(this.options.mind);
+        this._$mind = findBySelector(this.options.mind);
       }
       if (this.options.startAfterNode.enabled && this.options.startAfterNode.selector) {
-        this._$startAfterNode = $(this.options.startAfterNode.selector);
+        this._$startAfterNode = findBySelector(this.options.startAfterNode.selector);
       }
     },
     setOptions: function setOptions(options) {
@@ -6627,6 +6709,8 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
       this._unfix();
       // remove event listeners
       $(window).unbind('scroll.fixto mousewheel', this._proxied_onscroll);
+      // _toresize is window ( documentElement on IE8 ), never a string
+      // eslint-disable-next-line no-unsafe-jquery-html
       $(this._toresize).unbind('resize.fixto', this._proxied_onresize);
     },
     _start: function _start() {
@@ -6635,6 +6719,8 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 
       // Attach event listeners
       $(window).bind('scroll.fixto mousewheel', this._proxied_onscroll);
+      // _toresize is window ( documentElement on IE8 ), never a string
+      // eslint-disable-next-line no-unsafe-jquery-html
       $(this._toresize).bind('resize.fixto', this._proxied_onresize);
     },
     _destroy: function _destroy() {
@@ -6704,7 +6790,7 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 
   // Let it be a jQuery Plugin
   $.fn.fixTo = function (targetSelector, options) {
-    var $targets = $(targetSelector);
+    var $targets = findBySelector(targetSelector);
 
     var i = 0;
     return this.each(function () {
@@ -6738,7 +6824,7 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 })(window.jQuery, window, document);
 
 /***/ }),
-/* 162 */
+/* 163 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -6795,7 +6881,7 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 })(jQuery, Colibri);
 
 /***/ }),
-/* 163 */
+/* 164 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
@@ -6909,13 +6995,13 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 })(jQuery, Colibri);
 
 /***/ }),
-/* 164 */
+/* 165 */
 /***/ (function(module, exports, __webpack_require__) {
 
 "use strict";
 
 
-var _keys = __webpack_require__(165);
+var _keys = __webpack_require__(166);
 
 var _keys2 = _interopRequireDefault(_keys);
 
@@ -6969,7 +7055,9 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
       }
       var selectors = this.opts.selectors;
       var activeClasses = this.opts.activeClasses;
-      this.$container = $(selectors.container);
+      // selectors.container can come from the element's own data-selectors attribute ( stored markup ).
+      // $(string) builds a string starting with '<' as HTML, so it is only looked up as a selector.
+      this.$container = Colibri.findBySelector(selectors.container);
       this.$content = this.$container.find(selectors.content).first();
       this.$header = this.$container.find(selectors.header).first();
 
@@ -7064,21 +7152,21 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 })(jQuery, Colibri);
 
 /***/ }),
-/* 165 */
-/***/ (function(module, exports, __webpack_require__) {
-
-module.exports = { "default": __webpack_require__(166), __esModule: true };
-
-/***/ }),
 /* 166 */
 /***/ (function(module, exports, __webpack_require__) {
 
-__webpack_require__(167);
+module.exports = { "default": __webpack_require__(167), __esModule: true };
+
+/***/ }),
+/* 167 */
+/***/ (function(module, exports, __webpack_require__) {
+
+__webpack_require__(168);
 module.exports = __webpack_require__(3).Object.keys;
 
 
 /***/ }),
-/* 167 */
+/* 168 */
 /***/ (function(module, exports, __webpack_require__) {
 
 // 19.1.2.14 Object.keys(O)
@@ -7091,12 +7179,6 @@ __webpack_require__(90)('keys', function () {
   };
 });
 
-
-/***/ }),
-/* 168 */
-/***/ (function(module, exports) {
-
-// removed by extract-text-webpack-plugin
 
 /***/ }),
 /* 169 */
@@ -7118,6 +7200,12 @@ __webpack_require__(90)('keys', function () {
 
 /***/ }),
 /* 172 */
+/***/ (function(module, exports) {
+
+// removed by extract-text-webpack-plugin
+
+/***/ }),
+/* 173 */
 /***/ (function(module, exports) {
 
 // removed by extract-text-webpack-plugin
